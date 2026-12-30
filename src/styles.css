@@ -1,0 +1,95 @@
+@import "tailwindcss";
+@import "@fontsource-variable/gabarito/wght.css";
+@import "@fontsource-variable/hanken-grotesk/wght.css";
+
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-chocolate: #482316;
+  --color-profundo: #2b130b;
+  --color-areia: #f2ddc4;
+  --color-creme: #fff5e9;
+  --color-caramelo: #b87543;
+  --color-bege: #e9ccac;
+  --color-cafe: #6b4231; /* texto secundário sobre areia e creme */
+  --color-erro: #9b2c1a;
+
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-display: "Gabarito Variable", "Hanken Grotesk Variable", system-ui, sans-serif;
+
+  --ease-suave: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html { color-scheme: light; scroll-padding-top: 140px; -webkit-text-size-adjust: 100%; }
+  html:has(dialog[open]) { overflow: hidden; }
+  body { @apply bg-areia font-sans text-profundo antialiased; font-size: 16px; line-height: 1.5; overflow-x: clip; }
+  h1, h2, h3, h4 { @apply font-display; text-wrap: balance; }
+  button, [role="button"], label, summary { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-caramelo); outline-offset: 3px; }
+  .no-escuro :focus-visible, .no-escuro:focus-visible { outline-color: var(--color-areia); }
+  input, textarea, select { font-size: 16px; } /* evita o zoom automático do iPhone */
+}
+
+@layer components {
+  .container-loja { @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-10; }
+  .sem-barra { scrollbar-width: none; }
+  .sem-barra::-webkit-scrollbar { display: none; }
+
+  .campo {
+    @apply block w-full rounded-2xl border border-chocolate/25 bg-creme px-4 text-profundo transition-colors;
+    min-height: 52px;
+  }
+  textarea.campo { @apply py-3; }
+  .campo::placeholder { color: color-mix(in srgb, var(--color-cafe) 78%, transparent); }
+  .campo:hover { @apply border-chocolate/50; }
+  .campo:focus-visible { @apply border-chocolate; outline-offset: 0; }
+  .campo[aria-invalid="true"] { @apply border-erro; }
+
+  /* Card de produto: assume o tom do fundo da foto, e a foto se funde nele. */
+  .card { background: var(--tom); color: var(--tinta); @apply relative isolate overflow-hidden rounded-[28px]; }
+  .card-foto { @apply pointer-events-none absolute -z-10 transition-transform duration-700; transition-timing-function: var(--ease-suave); }
+  .card-foto img { @apply size-full object-cover; }
+  @media (hover: hover) { .card:hover .card-foto { transform: scale(1.035); } }
+
+  .card-linha { @apply flex min-h-[184px] flex-col p-5; padding-right: 46%; }
+  .card-linha .card-foto { inset: 0 0 0 auto; width: 58%; mask-image: linear-gradient(to right, transparent, #000 38%); }
+  .card-linha .card-foto img { object-position: 50% 62%; }
+
+  .card-poster { @apply flex flex-col p-6; aspect-ratio: 4 / 5.3; }
+  .card-poster .card-foto { inset: auto 0 0 0; height: 66%; mask-image: linear-gradient(to bottom, transparent, #000 26%); }
+  .card-poster .card-foto img { object-position: 50% 78%; }
+  @variant sm {
+    .card-adapta { padding: 24px; min-height: 0; aspect-ratio: 4 / 5.3; }
+    .card-adapta .card-foto { inset: auto 0 0 0; width: auto; height: 66%; mask-image: linear-gradient(to bottom, transparent, #000 26%); }
+    .card-adapta .card-foto img { object-position: 50% 78%; }
+  }
+
+  /* Janelas */
+  dialog.janela { @apply m-0 max-h-none max-w-none border-0 bg-transparent p-0 text-profundo; }
+  dialog.janela::backdrop { background: rgb(43 19 11 / 0.62); animation: surge 0.25s ease-out; }
+  dialog.janela[data-saindo]::backdrop { opacity: 0; transition: opacity 0.18s; }
+  .folha { animation: sobe 0.42s var(--ease-suave); }
+  .lateral { animation: sobe 0.42s var(--ease-suave); }
+  [data-saindo] .folha, [data-saindo] .lateral { opacity: 0; translate: 0 24px; transition: opacity 0.18s, translate 0.18s; }
+  @variant md {
+    .lateral { animation-name: entra; }
+    [data-saindo] .lateral { translate: 32px 0; }
+  }
+
+  .carregando { background: color-mix(in srgb, var(--color-chocolate) 12%, transparent); animation: pulsa 1.4s ease-in-out infinite; @apply rounded-2xl; }
+}
+
+@keyframes surge { from { opacity: 0; } }
+@keyframes sobe { from { translate: 0 60px; opacity: 0; } }
+@keyframes desce { from { translate: 0 -24px; opacity: 0; } }
+@keyframes entra { from { translate: 80px 0; opacity: 0; } }
+@keyframes pulsa { 50% { opacity: 0.45; } }
+@keyframes assenta { from { scale: 1.09; opacity: 0; } }
+@keyframes pulo { 40% { scale: 1.28; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
