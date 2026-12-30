@@ -10,7 +10,7 @@ const demoHead: Plugin = {
     handler: (html) =>
       html
         .replaceAll(" crossorigin", "")
-        .replace("</title>", `</title>\n    <meta name="claude:search" content="Cardápio digital da lanchonete A Nordestina, em Feira de Santana. O visitante escolhe lanches, refeições, salgados, bebidas, sobremesas e combos, personaliza com adicionais, monta a sacola e finaliza o pedido para o WhatsApp. Inclui painel administrativo de pedidos e produtos. Visual em marrom chocolate e areia com fotos grandes. Versão de demonstração com produtos e preços fictícios." />`),
+        .replace("</title>", `</title>\n    <meta name="claude:search" content="Cardápio digital da A Nordestina Cafeteria e Gelatos, em Feira de Santana. O visitante escolhe lanches, refeições, salgados, bebidas, sobremesas e combos, personaliza com adicionais, monta a sacola e finaliza o pedido para o WhatsApp. Inclui painel administrativo de pedidos e produtos. Visual em marrom chocolate e areia com fotos grandes. Versão de demonstração com produtos e preços fictícios." />`),
   },
 };
 

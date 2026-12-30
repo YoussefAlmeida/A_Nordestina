@@ -58,25 +58,25 @@ export default function AdminApp() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[256px_1fr]">
-      <aside className="no-escuro sticky top-0 z-20 bg-profundo pt-[env(safe-area-inset-top)] text-creme lg:flex lg:h-dvh lg:flex-col lg:p-5">
+      <aside className="sticky top-0 z-20 bg-creme pt-[env(safe-area-inset-top)] text-profundo lg:flex lg:h-dvh lg:flex-col lg:p-5">
         <div className="flex h-[72px] items-center justify-between px-4 lg:h-auto lg:px-3 lg:pt-3 lg:pb-8">
           <Logo />
-          <button type="button" onClick={leave} aria-label="Sair do painel" className="grid size-12 place-items-center rounded-full hover:bg-creme/10 lg:hidden"><LogOut size={20} aria-hidden /></button>
+          <button type="button" onClick={leave} aria-label="Sair do painel" className="grid size-12 place-items-center rounded-full hover:bg-areia lg:hidden"><LogOut size={20} aria-hidden /></button>
         </div>
-        <nav aria-label="Painel" className="fixed inset-x-0 bottom-0 z-20 bg-profundo pb-[env(safe-area-inset-bottom)] lg:static lg:pb-0">
+        <nav aria-label="Painel" className="fixed inset-x-0 bottom-0 z-20 border-t border-chocolate/12 bg-creme pb-[env(safe-area-inset-bottom)] lg:static lg:border-0 lg:pb-0">
           <ul className="grid grid-cols-5 lg:grid-cols-1 lg:gap-1">
             {tabs.map(({ to, label, Icon, end }) => (
               <li key={to}>
-                <NavLink to={to} end={end} className="flex min-h-16 flex-col items-center justify-center gap-1 text-[13px] font-medium text-areia/75 transition-colors hover:text-creme aria-[current=page]:text-creme lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-full lg:px-4 lg:text-base lg:aria-[current=page]:bg-chocolate">
+                <NavLink to={to} end={end} className="flex min-h-16 flex-col items-center justify-center gap-1 text-[13px] font-medium text-cafe transition-colors hover:text-profundo aria-[current=page]:font-bold aria-[current=page]:text-chocolate lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-full lg:px-4 lg:text-base lg:aria-[current=page]:bg-chocolate lg:aria-[current=page]:text-creme">
                   <Icon size={21} strokeWidth={1.8} aria-hidden />{label}
                 </NavLink>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="mt-auto hidden space-y-1 text-[15px] text-areia/85 lg:block">
-          <Link to="/" className="flex min-h-11 items-center gap-3 rounded-full px-4 hover:bg-creme/10"><ExternalLink size={18} aria-hidden />Ver cardápio</Link>
-          <button type="button" onClick={leave} className="flex min-h-11 w-full items-center gap-3 rounded-full px-4 hover:bg-creme/10"><LogOut size={18} aria-hidden />Sair</button>
+        <div className="mt-auto hidden space-y-1 text-[15px] text-cafe lg:block">
+          <Link to="/" className="flex min-h-11 items-center gap-3 rounded-full px-4 hover:bg-areia"><ExternalLink size={18} aria-hidden />Ver cardápio</Link>
+          <button type="button" onClick={leave} className="flex min-h-11 w-full items-center gap-3 rounded-full px-4 hover:bg-areia"><LogOut size={18} aria-hidden />Sair</button>
         </div>
       </aside>
 

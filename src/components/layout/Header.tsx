@@ -15,15 +15,15 @@ export function Header() {
   const { menu } = useCatalog();
   const bag = useOverlay("sacola");
   const [navOpen, setNavOpen] = useState(false);
-  const link = "rounded-full px-4 py-2.5 text-[15px] font-medium transition-colors hover:bg-creme/10 aria-[current=page]:bg-creme/12";
+  const link = "rounded-full px-4 py-2.5 text-[15px] font-medium transition-colors hover:bg-areia aria-[current=page]:bg-areia";
 
   return (
-    <header className="no-escuro sticky top-0 z-30 bg-profundo pt-[env(safe-area-inset-top)] text-creme">
-      <a href="#conteudo" onClick={(e) => { e.preventDefault(); document.getElementById("conteudo")?.focus(); }} className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-2 focus:rounded-full focus:bg-areia focus:px-5 focus:py-3 focus:text-profundo">Pular para o conteúdo</a>
+    <header className="sticky top-0 z-30 bg-creme pt-[env(safe-area-inset-top)] text-profundo">
+      <a href="#conteudo" onClick={(e) => { e.preventDefault(); document.getElementById("conteudo")?.focus(); }} className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-2 focus:rounded-full focus:bg-chocolate focus:px-5 focus:py-3 focus:text-creme">Pular para o conteúdo</a>
       <div className="container-loja flex h-[72px] items-center gap-3">
         <Link to="/" aria-label={`${brand.name} ${brand.descriptor}, página inicial`} className="mr-auto rounded-lg lg:mr-6"><Logo /></Link>
 
-        <button type="button" onClick={goToAddress} className="mr-auto hidden items-center gap-2 text-[15px] text-areia/85 hover:text-creme lg:flex">
+        <button type="button" onClick={goToAddress} className="mr-auto hidden items-center gap-2 text-[15px] text-cafe hover:text-profundo lg:flex">
           <MapPin size={17} aria-hidden />{brand.address}
         </button>
 
@@ -33,13 +33,13 @@ export function Header() {
           {menu.categories.some((c) => c.slug === "combos") && <NavLink to="/cardapio/combos" className={link}>Combos</NavLink>}
         </nav>
 
-        <button type="button" onClick={() => bag.open("1")} aria-label={`Abrir sacola, ${plural(count, "item", "itens")}`} className="relative grid size-12 place-items-center rounded-full bg-areia text-profundo transition-colors hover:bg-creme">
+        <button type="button" onClick={() => bag.open("1")} aria-label={`Abrir sacola, ${plural(count, "item", "itens")}`} className="relative grid size-12 place-items-center rounded-full bg-chocolate text-creme transition-colors hover:bg-profundo">
           <ShoppingBag size={21} strokeWidth={1.8} aria-hidden />
           {count > 0 && (
             <span key={count} className="absolute -top-1 -right-1 grid h-6 min-w-6 place-items-center rounded-full bg-caramelo px-1.5 text-[13px] font-bold text-profundo animate-[pulo_.35s_var(--ease-suave)]">{count}</span>
           )}
         </button>
-        <button type="button" onClick={() => setNavOpen(true)} aria-label="Abrir menu" className="grid size-12 place-items-center rounded-full transition-colors hover:bg-creme/10 md:hidden">
+        <button type="button" onClick={() => setNavOpen(true)} aria-label="Abrir menu" className="grid size-12 place-items-center rounded-full transition-colors hover:bg-areia md:hidden">
           <MenuIcon size={24} aria-hidden />
         </button>
       </div>

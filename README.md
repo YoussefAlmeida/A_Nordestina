@@ -59,7 +59,7 @@ Copie `.env.example` para `.env` e preencha com a URL e a chave **pública** do 
 | Produtos, preços, fotos, destaques, indisponíveis | Painel > Produtos |
 | Categorias e ordem | Painel > Categorias |
 | Adicionais | Painel > Adicionais |
-| Logo oficial | `public/images/logo.webp` e `logo-pequena.webp` |
+| Logo oficial | `public/images/logo.png` e `logo-pequena.png` |
 | Endereço e textos do topo | `src/config/brand.ts` |
 | Cores | Início de `src/styles.css` |
 

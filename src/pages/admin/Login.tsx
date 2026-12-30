@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { LogoPlate } from "@/components/layout/Logo";
+import { LogoImage } from "@/components/layout/Logo";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { isDemo } from "@/config/env";
@@ -27,9 +27,9 @@ export default function Login({ onEnter }: { onEnter(session: AdminSession): voi
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-chocolate px-4 py-10">
+    <main className="grid min-h-dvh place-items-center bg-areia px-4 py-10">
       <div className="w-full max-w-[420px]">
-        <LogoPlate className="mx-auto mb-7 w-[168px]" />
+        <LogoImage className="mx-auto mb-7 w-[180px]" />
         <div className="rounded-[32px] bg-creme p-7">
           <h1 className="text-3xl font-extrabold tracking-[-0.02em]">Painel da loja</h1>
           {isDemo ? (
@@ -46,7 +46,7 @@ export default function Login({ onEnter }: { onEnter(session: AdminSession): voi
             </form>
           )}
         </div>
-        <p className="mt-6 text-center"><Link to="/" className="no-escuro inline-block py-2 text-areia underline underline-offset-4">Voltar ao cardápio</Link></p>
+        <p className="mt-6 text-center"><Link to="/" className="inline-block py-2 text-cafe underline underline-offset-4">Voltar ao cardápio</Link></p>
       </div>
     </main>
   );
