@@ -3,7 +3,7 @@
 export const brand = {
   name: "A Nordestina",
   descriptor: "Cafeteria e Gelatos",
-  address: "Av. João Durval, Feira de Santana\u00a0–\u00a0BA",
+  address: "Av. João Durval, Feira de Santana\u00a0–\u2060\u00a0BA",
   mapsUrl: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("A Nordestina, Av. João Durval, Feira de Santana - BA"),
   /** Logo oficial, sem alteração de desenho (só o fundo branco virou transparente). */
   logo: "/images/logo.png",
