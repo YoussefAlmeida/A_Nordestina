@@ -1,34 +1,40 @@
 import { brand } from "@/config/brand";
 import type { Order, OrderStatus } from "@/types";
 import { money, phoneMask, plural } from "./format";
-import { fulfillmentLabel, paymentLabel } from "./labels";
+import { paymentLabel } from "./labels";
 
+const RULE = "━━━━━━━━━━━━━━━━━━";
+
+/** Mensagem do pedido. Os asteriscos viram negrito no WhatsApp; blocos sem conteúdo não aparecem. */
 export function orderMessage(order: Order): string {
-  const lines = [`*Pedido #${order.number} · ${brand.name}*`, ""];
+  const items = order.items.map((item) => {
+    const lines = [`• ${String(item.quantity).padStart(2, "0")}x ${item.product_name} — ${money(item.line_total_cents)}`];
+    if (item.addons.length) lines.push(`↳ ${item.addons.length > 1 ? "Adicionais" : "Adicional"}: ${item.addons.map((a) => a.name).join(", ")}`);
+    if (item.notes) lines.push(`↳ Obs.: ${item.notes}`);
+    return lines.join("\n");
+  });
 
-  for (const item of order.items) {
-    lines.push(`*${item.quantity}x ${item.product_name}* · ${money(item.line_total_cents)}`);
-    for (const addon of item.addons) lines.push(`   + ${addon.name}`);
-    if (item.notes) lines.push(`   Obs.: ${item.notes}`);
-  }
+  const totals = [`Subtotal: ${money(order.subtotal_cents)}`];
+  if (order.fulfillment === "entrega") totals.push(`Taxa de entrega: ${order.delivery_fee_cents ? money(order.delivery_fee_cents) : "Grátis"}`);
 
-  lines.push("", `Subtotal: ${money(order.subtotal_cents)}`);
-  if (order.fulfillment === "entrega") {
-    lines.push(`Entrega: ${order.delivery_fee_cents ? money(order.delivery_fee_cents) : "grátis"}`);
-  }
-  lines.push(`*Total: ${money(order.total_cents)}*`, "");
+  const { address } = order;
+  const receive = address
+    ? ["📍 *ENTREGA*", "", "Modalidade: Delivery", `Endereço: ${address.street}, nº ${address.number} – ${address.district}`, ...(address.complement ? [`Referência: ${address.complement}`] : [])]
+    : ["📍 *RETIRADA*", "", "Modalidade: Retirada na loja", `Local: ${brand.address}`];
 
-  lines.push(`Cliente: ${order.customer_name}`, `Telefone: ${phoneMask(order.customer_phone)}`);
-  lines.push(`Recebimento: ${fulfillmentLabel[order.fulfillment]}`);
-  if (order.address) {
-    const { street, number, district, complement } = order.address;
-    lines.push(`Endereço: ${street}, ${number}, ${district}${complement ? ` (${complement})` : ""}`);
-  }
-  let payment = `Pagamento: ${paymentLabel[order.payment_method]}`;
-  if (order.change_for_cents) payment += ` (troco para ${money(order.change_for_cents)})`;
-  lines.push(payment);
-  if (order.notes) lines.push(`Observações: ${order.notes}`);
-  return lines.join("\n");
+  const payment = ["💳 *PAGAMENTO*", "", `Forma de pagamento: ${paymentLabel[order.payment_method]}`];
+  if (order.change_for_cents) payment.push(`Troco para: ${money(order.change_for_cents)}`);
+
+  const customer = ["👤 *DADOS DO CLIENTE*", "", `Nome: ${order.customer_name}`, `Telefone: ${phoneMask(order.customer_phone)}`, "", ...receive, "", ...payment];
+  if (order.notes) customer.push("", "📝 *OBSERVAÇÕES*", "", order.notes);
+
+  return [
+    `🍽️ *PEDIDO #${order.number} | ${brand.name.toUpperCase()}*`,
+    ["🛒 *RESUMO DO PEDIDO*", ...items].join("\n\n"),
+    ["💰 *RESUMO FINANCEIRO*", "", ...totals, "", `*TOTAL: ${money(order.total_cents)}*`].join("\n"),
+    customer.join("\n"),
+    `Obrigado por escolher ${brand.name}! ❤️`,
+  ].join(`\n\n${RULE}\n\n`);
 }
 
 /** Só dígitos, com DDI 55. Vazio = número ainda não configurado no painel. */

@@ -43,7 +43,12 @@ describe("WhatsApp", () => {
   };
   it("mensagem traz tudo que a cozinha precisa", () => {
     const text = orderMessage(order);
-    for (const part of ["#105", "2x Burger & Cia", "+ Queijo", "sem cebola", "Rua A, 1, Centro (casa 2)", "troco para"]) expect(text).toContain(part);
+    for (const part of ["#105", "• 02x Burger & Cia —", "↳ Adicional: Queijo", "↳ Obs.: sem cebola", "Rua A, nº 1 – Centro", "Referência: casa 2", "Troco para:", "*TOTAL:"]) expect(text).toContain(part);
+  });
+  it("retirada mostra o local e esconde taxa, troco e observações vazias", () => {
+    const text = orderMessage({ ...order, fulfillment: "retirada", address: null, change_for_cents: null, notes: "" });
+    expect(text).toContain("Retirada na loja");
+    for (const part of ["Taxa de entrega", "Troco", "OBSERVAÇÕES", "Referência"]) expect(text).not.toContain(part);
   });
   it("link só existe com número configurado", () => {
     expect(whatsappLink("", "oi")).toBeNull();
