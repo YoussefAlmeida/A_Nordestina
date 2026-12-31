@@ -25,6 +25,7 @@ Abra o endereço que aparecer. Sem o Supabase configurado, o site roda em **modo
    - `supabase/migrations/0001_estrutura.sql` (tabelas)
    - `supabase/migrations/0002_seguranca.sql` (regras de acesso e função de pedido)
    - `supabase/migrations/0003_aniversarios.sql` (cadastro de clientes e aniversários)
+   - `supabase/migrations/0004_protecao.sql` (limite de pedidos e conferência de segurança)
    - `supabase/seed.sql` (cardápio de demonstração, opcional)
 
 ### 2. Criar o administrador

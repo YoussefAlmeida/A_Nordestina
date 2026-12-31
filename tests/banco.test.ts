@@ -11,6 +11,7 @@ const EMPADA = "00000000-0000-4000-8000-300000000009"; // indisponível
 const UMBUZADA = "00000000-0000-4000-8000-300000000010"; // R$ 14,90, sem adicionais
 const QUEIJO = "00000000-0000-4000-8000-200000000001"; // R$ 6,50
 let db: PGlite;
+let audit: { item: string; resultado: string }[];
 
 /** O mínimo do que o Supabase já traz pronto. */
 const supabaseStub = `
@@ -52,9 +53,10 @@ beforeAll(async () => {
   // A atualização entra num banco que já tem cliente e pedido, como o da loja.
   await db.query("select public.create_order($1::jsonb)", [JSON.stringify(base())]);
   await db.exec(sql("migrations/0003_aniversarios.sql"));
+  audit = (await db.exec(sql("migrations/0004_protecao.sql"))).at(-1)!.rows as typeof audit;
   await db.exec(`insert into auth.users values ('${ADMIN}', 'admin@x'), ('${OUTRO}', 'outro@x'); insert into public.admin_users (user_id, name) values ('${ADMIN}', 'Admin');`);
 });
-beforeEach(() => db.exec("delete from public.orders; delete from public.customers;"));
+beforeEach(() => db.exec("delete from public.orders; delete from public.customers; delete from private.order_hits;"));
 
 describe("visitante", () => {
   it("lê o cardápio completo", async () => {
@@ -202,5 +204,39 @@ describe("aniversário", () => {
     expect(await stranger(() => affected(change))).toBe(0);
     expect(await admin(() => affected(change))).toBe(1);
     await expect(admin(() => db.query("update public.customers set phone = '75911112222'"))).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("proteção", () => {
+  const from = (ip: string) => db.query("select set_config('request.headers', $1, false)", [JSON.stringify({ "x-forwarded-for": `${ip}, 10.0.0.1` })]);
+  it("a conferência aponta tudo OK", () => {
+    expect(audit.filter((a) => a.resultado !== "OK").map((a) => a.item)).toEqual(["Administradores ativos (esperado: 1)"]); // só a contagem, que não é OK/REVER
+  });
+  it("trocar de telefone não fura o limite, e outra conexão continua pedindo", async () => {
+    const go = (i: number) => visitor(() => order({ ...base(), phone: `7590000${String(i).padStart(4, "0")}` }));
+    await from("200.1.1.1");
+    for (let i = 0; i < 15; i++) await go(i);
+    await expect(go(99)).rejects.toThrow(/desta conexão/);
+    await from("200.2.2.2");
+    await go(100);
+    await db.query("select set_config('request.headers', '', false)");
+  });
+  it("teto geral por 10 minutos", async () => {
+    await db.exec("alter table public.orders disable trigger orders_limit; insert into public.orders (client_token, customer_name, customer_phone, fulfillment, payment_method, subtotal_cents, total_cents) select gen_random_uuid(), 'x', '7599', 'retirada', 'pix', 1, 1 from generate_series(1, 100); alter table public.orders enable trigger orders_limit;");
+    await expect(visitor(() => order(base()))).rejects.toThrow(/muitos pedidos agora/);
+  });
+  it("ninguém de fora enxerga o controle interno", async () => {
+    for (const who of [visitor, stranger, admin]) await expect(who(() => db.query("select * from private.order_hits"))).rejects.toThrow(/permission denied/);
+  });
+  it("tabela nova nasce fechada", async () => {
+    await db.exec("create table public.nova (id int); create function public.nova_f() returns int language sql as 'select 1';");
+    try {
+      await expect(visitor(() => db.query("select * from public.nova"))).rejects.toThrow(/permission denied/);
+      await expect(stranger(() => db.query("select * from public.nova"))).rejects.toThrow(/permission denied/);
+      await expect(visitor(() => db.query("select public.nova_f()"))).rejects.toThrow(/permission denied/);
+    } finally { await db.exec("drop table public.nova; drop function public.nova_f();"); }
+  });
+  it.each(["admin_users", "customers", "orders", "order_items", "store_settings", "products"])("conta comum não grava em %s", async (t) => {
+    expect(await stranger(() => affected(`delete from public.${t}`)).catch((e) => String(e))).toSatisfy((r: unknown) => r === 0 || /permission denied/.test(String(r)));
   });
 });
