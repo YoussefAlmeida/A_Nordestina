@@ -1,8 +1,10 @@
-import { MessageCircle } from "lucide-react";
+import { Cake, MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { confirmar } from "@/components/ui/Confirm";
 import { isDemo } from "@/config/env";
+import { nextDays } from "@/lib/birthday";
 import { money, phoneMask, plural } from "@/lib/format";
 import { advanceLabel, fulfillmentLabel, nextStatus, paymentLabel, statusLabel } from "@/lib/labels";
 import { statusMessage, whatsappLink } from "@/lib/whatsapp";
@@ -22,7 +24,12 @@ export default function Orders() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<Filter>("abertos");
 
+  const [birthdays, setBirthdays] = useState(0);
+
   const load = useCallback(async () => {
+    // Aviso à parte: se falhar, a fila de pedidos continua funcionando.
+    service().then((s) => s.listBirthdays(nextDays(1)[0]!.mds))
+      .then((list) => setBirthdays(list.filter((c) => c.birthday_greeted_year !== new Date().getFullYear()).length)).catch(() => {});
     try {
       setOrders(await (await service()).listOrders());
       setError("");
@@ -68,6 +75,11 @@ export default function Orders() {
   return (
     <>
       <PageTitle title="Pedidos" />
+      {birthdays > 0 && (
+        <Link to="/admin/clientes" className="mb-5 flex min-h-14 items-center gap-3 rounded-2xl bg-creme px-5 py-3 font-semibold hover:bg-bege sm:max-w-2xl">
+          <Cake size={22} aria-hidden className="shrink-0" /><span className="flex-1">{birthdays === 1 ? "1 cliente faz aniversário hoje" : `${birthdays} clientes fazem aniversário hoje`}</span><span className="underline underline-offset-4">Ver</span>
+        </Link>
+      )}
       <dl className="mb-7 grid grid-cols-3 divide-x divide-chocolate/15 rounded-[24px] bg-bege py-4 sm:max-w-2xl">
         {[["Pedidos hoje", String(today.count)], ["Vendas hoje", money(today.revenue)], ["Ticket médio", money(today.average)]].map(([label, value]) => (
           <div key={label} className="px-3 sm:px-6"><dt className="text-[13px] text-cafe sm:text-sm">{label}</dt><dd className="mt-0.5 font-display text-[19px] font-bold tabular-nums sm:text-[28px]">{value}</dd></div>

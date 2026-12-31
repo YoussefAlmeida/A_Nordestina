@@ -8,13 +8,14 @@ import { Field } from "@/components/ui/Field";
 import { LoadError } from "@/components/ui/States";
 import { brand } from "@/config/brand";
 import { useCartSummary, useCatalog } from "@/hooks/useCatalog";
+import { dateMask, parseBirth } from "@/lib/birthday";
 import { digits, isPhone, money, parseMoney, phoneMask } from "@/lib/format";
 import { errorText, service } from "@/services";
 import { useCart } from "@/store/cart";
 import { useCheckoutForm } from "@/store/customer";
 import type { Address } from "@/types";
 
-type Errors = Partial<Record<"name" | "phone" | "street" | "number" | "district" | "payment" | "change", string>>;
+type Errors = Partial<Record<"name" | "phone" | "birth" | "street" | "number" | "district" | "payment" | "change", string>>;
 
 export default function Checkout() {
   const { menu, status, error, reload } = useCatalog();
@@ -41,6 +42,8 @@ export default function Checkout() {
     : cart.hasUnavailable ? "Um item da sacola ficou indisponível. Abra a sacola e remova para continuar."
     : cart.subtotalCents < settings.min_order_cents ? `O pedido mínimo é de ${money(settings.min_order_cents)}.` : "";
 
+  const birthSaved = isPhone(form.phone) && digits(form.phone) === form.birthSavedFor;
+
   const setAddress = (patch: Partial<Address>) => update({ address: { ...form.address, ...patch } });
   const clearError = (key: keyof Errors) => setErrors((e) => ({ ...e, [key]: undefined }));
 
@@ -48,6 +51,7 @@ export default function Checkout() {
     const e: Errors = {};
     if (form.name.trim().length < 2) e.name = "Escreva seu nome.";
     if (!isPhone(form.phone)) e.phone = "Informe o telefone com DDD, ex.: (75) 90000-0000.";
+    if (!birthSaved && form.birth && !parseBirth(form.birth)) e.birth = "Confira a data, ex.: 25/12/1998.";
     if (delivering) {
       if (!form.address.street.trim()) e.street = "Informe a rua ou avenida.";
       if (!form.address.number.trim()) e.number = "Informe o número ou S/N.";
@@ -89,6 +93,12 @@ export default function Checkout() {
         notes: form.notes.trim(),
         items: cart.lines.map((l) => ({ product_id: l.productId, quantity: l.quantity, notes: l.notes, addon_ids: l.addonIds })),
       });
+      const birthDate = birthSaved ? null : parseBirth(form.birth);
+      if (birthDate) {
+        // Não espera a resposta, para o WhatsApp abrir na hora. Se falhar, o pedido segue e a pergunta volta na próxima compra.
+        void service().then((s) => s.saveBirthday(token, birthDate))
+          .then(() => update({ birth: "", birthSavedFor: digits(form.phone) })).catch(() => {});
+      }
       done.current = true;
       finish(order);
       update({ notes: "", change: "" });
@@ -113,7 +123,12 @@ export default function Checkout() {
             <Field label="Telefone" error={errors.phone}>
               {(p) => <input {...p} className="campo" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(75) 90000-0000" value={form.phone} onChange={(e) => { update({ phone: phoneMask(e.target.value) }); clearError("phone"); }} />}
             </Field>
-            <p className="text-sm text-cafe sm:col-span-2">Usamos seu nome, telefone e endereço só para atender este pedido.</p>
+            {birthSaved ? <p className="rounded-2xl bg-bege px-5 py-3.5 sm:col-span-2">Seu aniversário já está salvo.</p> : (
+              <Field label="Data de nascimento" optional error={errors.birth} hint="Informe se quiser receber nossa mensagem de aniversário no WhatsApp. Só pedimos uma vez." className="sm:col-span-2">
+                {(p) => <input {...p} className="campo sm:max-w-[calc(50%-8px)]" inputMode="numeric" autoComplete="off" placeholder="dd/mm/aaaa" value={form.birth} onChange={(e) => { update({ birth: dateMask(e.target.value) }); clearError("birth"); }} />}
+              </Field>
+            )}
+            <p className="text-sm text-cafe sm:col-span-2">Usamos seu nome, telefone e endereço para atender seus pedidos. A data, só para o seu aniversário.</p>
           </section>
 
           <section aria-labelledby="s-receber" className="space-y-4">

@@ -49,6 +49,9 @@ beforeAll(async () => {
   await db.exec(sql("migrations/0001_estrutura.sql"));
   await db.exec(sql("migrations/0002_seguranca.sql"));
   await db.exec(sql("seed.sql"));
+  // A atualização entra num banco que já tem cliente e pedido, como o da loja.
+  await db.query("select public.create_order($1::jsonb)", [JSON.stringify(base())]);
+  await db.exec(sql("migrations/0003_aniversarios.sql"));
   await db.exec(`insert into auth.users values ('${ADMIN}', 'admin@x'), ('${OUTRO}', 'outro@x'); insert into public.admin_users (user_id, name) values ('${ADMIN}', 'Admin');`);
 });
 beforeEach(() => db.exec("delete from public.orders; delete from public.customers;"));
@@ -164,5 +167,40 @@ describe("create_order", () => {
     const { rows } = await db.query<{ product_name: string; product_id: null }>("select product_name, product_id from public.order_items");
     await db.exec("rollback");
     expect(rows[0]).toEqual({ product_name: "Burger da Casa", product_id: null });
+  });
+});
+
+describe("aniversário", () => {
+  const save = (token: string, date: string) => db.query("select public.save_birthday($1, $2)", [token, date]);
+  const birth = async () => (await db.query<any>("select birth_date::text as d, birth_md as md from public.customers")).rows[0];
+  it("cliente informa uma vez e a data não é trocada depois", async () => {
+    const p = base();
+    await visitor(() => order(p));
+    await visitor(() => save(p.client_token, "1998-12-25"));
+    expect(await birth()).toEqual({ d: "1998-12-25", md: 1225 });
+    const again = base();
+    await visitor(() => order(again));
+    await visitor(() => save(again.client_token, "2000-01-01"));
+    expect((await birth()).d).toBe("1998-12-25");
+  });
+  it("código de pedido desconhecido ou antigo não grava nada", async () => {
+    const p = base();
+    await visitor(() => order(p));
+    await visitor(() => save(crypto.randomUUID(), "1998-12-25"));
+    await db.exec("update public.orders set created_at = now() - interval '2 hours'");
+    await visitor(() => save(p.client_token, "1998-12-25"));
+    expect((await birth()).d).toBeNull();
+  });
+  it.each(["1800-01-01", "2999-01-01"])("recusa a data %s", async (d) => {
+    await expect(visitor(() => save(crypto.randomUUID(), d))).rejects.toThrow(/data de nascimento/);
+  });
+  it("só o administrador lê e corrige, e o telefone não muda", async () => {
+    await visitor(() => order(base()));
+    const change = "update public.customers set birth_date = '1990-02-28', birthday_greeted_year = 2026";
+    await expect(visitor(() => db.query(change))).rejects.toThrow(/permission denied/);
+    await expect(visitor(() => db.query("select birth_date from public.customers"))).rejects.toThrow(/permission denied/);
+    expect(await stranger(() => affected(change))).toBe(0);
+    expect(await admin(() => affected(change))).toBe(1);
+    await expect(admin(() => db.query("update public.customers set phone = '75911112222'"))).rejects.toThrow(/permission denied/);
   });
 });

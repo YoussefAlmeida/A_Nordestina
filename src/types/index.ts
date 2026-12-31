@@ -102,6 +102,16 @@ export interface Order {
   items: OrderItem[];
 }
 
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string;
+  /** AAAA-MM-DD, ou null se o cliente não informou. */
+  birth_date: string | null;
+  birthday_greeted_year: number | null;
+}
+
+export type CustomerInput = Pick<Customer, "id" | "name" | "birth_date">;
 export type ProductInput = Omit<Product, "id"> & { id?: string };
 export type CategoryInput = Omit<Category, "id"> & { id?: string };
 export type AddonInput = Omit<Addon, "id"> & { id?: string };

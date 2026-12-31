@@ -1,12 +1,14 @@
 import seed from "@/data/cardapio.json";
+import { birthMd } from "@/lib/birthday";
+import { digits, normalize } from "@/lib/format";
 import { safeStorage } from "@/lib/storage";
-import type { Catalog, Order, OrderItem, OrderStatus } from "@/types";
+import type { Catalog, Customer, Order, OrderItem, OrderStatus } from "@/types";
 import type { AdminSession, DataService } from "./types";
 
 // Demonstração: mesmo comportamento do servidor, com tudo guardado no navegador de quem abre.
-const KEY = "nordestina:demo:v2";
+const KEY = "nordestina:demo:v3";
 const SESSION = "nordestina:demo:admin";
-interface State { catalog: Catalog; orders: Order[]; nextNumber: number; tokens: Record<string, string> }
+interface State { catalog: Catalog; orders: Order[]; customers: Customer[]; nextNumber: number; tokens: Record<string, string> }
 
 const uid = (kind: number, i: number) => `00000000-0000-4000-8000-${kind}${String(i + 1).padStart(11, "0")}`;
 const wait = (ms = 220) => new Promise((r) => setTimeout(r, ms));
@@ -56,6 +58,17 @@ function initialOrders(catalog: Catalog): Order[] {
   ];
 }
 
+/** Clientes fictícios, com aniversário hoje e nos próximos dias. */
+function initialCustomers(): Customer[] {
+  const birth = (days: number, year: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return `${year}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const days: [string, string | null][] = [["A", birth(0, 1996)], ["B", birth(0, 1988)], ["C", birth(3, 2000)], ["D", null]];
+  return days.map(([letter, birth_date], i) => ({ id: uid(5, i), name: `Cliente Exemplo ${letter}`, phone: `7590000000${4 - i}`, birth_date, birthday_greeted_year: null }));
+}
+
 export function createDemoService(): DataService {
   let state: State;
   try {
@@ -65,7 +78,7 @@ export function createDemoService(): DataService {
   }
   function fresh(): State {
     const catalog = initialCatalog();
-    return { catalog, orders: initialOrders(catalog), nextNumber: 200 + Math.floor(Math.random() * 700), tokens: {} };
+    return { catalog, orders: initialOrders(catalog), customers: initialCustomers(), nextNumber: 200 + Math.floor(Math.random() * 700), tokens: {} };
   }
   const watchers = new Set<(kind: "novo" | "mudou") => void>();
   const save = () => safeStorage.setItem(KEY, JSON.stringify(state));
@@ -114,9 +127,17 @@ export function createDemoService(): DataService {
       };
       state.orders.unshift(order);
       state.tokens[client_token] = order.id;
+      if (!state.customers.some((c) => c.phone === phone)) state.customers.unshift({ id: crypto.randomUUID(), name, phone, birth_date: null, birthday_greeted_year: null });
       save();
       watchers.forEach((w) => w("novo"));
       return copy(order);
+    },
+
+    async saveBirthday(clientToken, birthDate) {
+      const phone = state.orders.find((o) => o.id === state.tokens[clientToken])?.customer_phone;
+      const customer = state.customers.find((c) => c.phone === phone);
+      if (customer) customer.birth_date ??= birthDate;
+      save();
     },
 
     async getSession() {
@@ -143,6 +164,25 @@ export function createDemoService(): DataService {
     watchOrders(onChange) {
       watchers.add(onChange);
       return () => void watchers.delete(onChange);
+    },
+
+    async listBirthdays(mds) {
+      await wait(120);
+      return copy(state.customers.filter((c) => c.birth_date && mds.includes(birthMd(c.birth_date))));
+    },
+    async listCustomers(query) {
+      await wait(120);
+      const text = normalize(query), phone = digits(query);
+      return copy(state.customers.filter((c) => normalize(c.name).includes(text) || (phone && c.phone.includes(phone))).slice(0, 50));
+    },
+    async saveCustomer(input) {
+      await wait();
+      Object.assign(state.customers.find((c) => c.id === input.id)!, input);
+      save();
+    },
+    async markGreeted(id, year) {
+      state.customers.find((c) => c.id === id)!.birthday_greeted_year = year;
+      save();
     },
 
     async saveProduct(input) {

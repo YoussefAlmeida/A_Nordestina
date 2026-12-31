@@ -41,6 +41,10 @@ export function orderMessage(order: Order): string {
 export const whatsappLink = (number: string, message: string) =>
   number ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : null;
 
+/** Parabéns. O mimo fica de fora: a loja escreve na conversa o que quer oferecer. */
+export const birthdayMessage = (name: string) =>
+  `Oi, ${name.split(" ")[0]}! Aqui é da ${brand.name}. Hoje é o seu dia e a gente não podia deixar passar: feliz aniversário! 🎉`;
+
 /** Mensagem que a loja manda para o cliente quando o status muda. */
 export function statusMessage(order: Order, status: OrderStatus): string {
   const first = order.customer_name.split(" ")[0];

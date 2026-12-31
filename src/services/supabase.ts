@@ -1,5 +1,5 @@
 import { createClient, type PostgrestError } from "@supabase/supabase-js";
-import type { Address, Catalog, Order, Product, StoreSettings } from "@/types";
+import type { Address, Catalog, Customer, Order, Product, StoreSettings } from "@/types";
 import type { AdminSession, DataService } from "./types";
 
 function fail(error: PostgrestError): never {
@@ -8,9 +8,12 @@ function fail(error: PostgrestError): never {
   if (error.code === "23503") throw new Error("Há produtos ligados a este item. Mova ou exclua os produtos antes.");
   if (error.code === "23505") throw new Error("Já existe um item com este nome.");
   if (error.code === "42501") throw new Error("Seu acesso não permite esta ação. Entre de novo no painel.");
+  if (["42703", "PGRST202", "PGRST204"].includes(error.code)) throw new Error("O banco precisa da atualização de aniversários (arquivo 0003).");
   console.error(error.code, error.message);
   throw new Error("Não foi possível falar com o servidor. Confira a internet e tente de novo.");
 }
+
+const customerFields = "id,name,phone,birth_date,birthday_greeted_year";
 
 export function createSupabaseService(config: { url: string; key: string }): DataService {
   const db = createClient(config.url, config.key);
@@ -56,6 +59,8 @@ export function createSupabaseService(config: { url: string; key: string }): Dat
       return data as Order;
     },
 
+    saveBirthday: (clientToken, birthDate) => check(db.rpc("save_birthday", { p_token: clientToken, p_birth_date: birthDate })),
+
     async getSession() {
       const { data } = await db.auth.getSession();
       const user = data.session?.user;
@@ -95,6 +100,26 @@ export function createSupabaseService(config: { url: string; key: string }): Dat
         .subscribe();
       return () => void db.removeChannel(channel);
     },
+
+    async listBirthdays(mds) {
+      const { data, error } = await db.from("customers").select(customerFields).in("birth_md", mds).order("name");
+      if (error) fail(error);
+      return data as Customer[];
+    },
+
+    async listCustomers(query) {
+      let request = db.from("customers").select(customerFields).order("last_order_at", { ascending: false }).limit(50);
+      // Só letras, números e espaço chegam ao filtro: vírgula e parêntese têm significado especial nele.
+      const text = query.replace(/[^\p{L}\p{N} ]/gu, " ").trim();
+      const phone = query.replace(/\D/g, "");
+      if (text) request = request.or([`name.ilike."%${text}%"`, ...(phone ? [`phone.like."%${phone}%"`] : [])].join(","));
+      const { data, error } = await request;
+      if (error) fail(error);
+      return data as Customer[];
+    },
+
+    saveCustomer: ({ id, ...fields }) => mustAffect(db.from("customers").update(fields).eq("id", id).select("id")),
+    markGreeted: (id, year) => mustAffect(db.from("customers").update({ birthday_greeted_year: year }).eq("id", id).select("id")),
 
     async saveProduct({ id, addon_ids, ...fields }) {
       const query = id ? db.from("products").update(fields).eq("id", id) : db.from("products").insert(fields);
